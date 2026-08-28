@@ -115,12 +115,14 @@ const FormUploadImage: React.FC<IProps> = ({ onChange, value, id, classNameFilMa
     }
   }, [fileList]);
   const handleDeleteImage = (index: number) => {
-    const updatedFileList = fileList.filter((file: File, i: number) => i !== index);
+    const updatedFileList = fileList.filter((_: any, i: number) => i !== index);
     setFileList(updatedFileList);
   };
 
   useEffect(() => {
-    value && value.length && setFileList(value);
+    if (Array.isArray(value) && value.length) {
+      setFileList(value);
+    }
   }, [JSON.stringify(value)]);
   return (
     <div

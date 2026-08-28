@@ -1,6 +1,11 @@
 import { ReactNode } from "react";
 import clsx from "clsx";
-import { EButtonTypes } from "@/shared/enums/button";
+
+export enum EButtonTypes {
+  CREATE = "CREATE",
+  UPDATE = "UPDATE",
+  DELETE = "DELETE",
+}
 
 export interface IButtonProps {
   type?: "primary" | "ghost" | "secondary" | "third";
@@ -40,6 +45,7 @@ const Button = ({
     secondary: "border-gray-400 border-t-black",
     third: "border-black border-[#d19b3d] ",
   };
+
   return (
     <button
       type={kind}

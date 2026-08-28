@@ -26,7 +26,7 @@ const Orders = () => {
   const filteredOrdersByStatus =
     filterStatus === "all"
       ? orders
-      : orders.filter((o) => o.status === filterStatus);
+      : orders.filter((o: any) => o.status === filterStatus);
 
   // Tính tổng số trang
   const totalPages = Math.ceil(filteredOrdersByStatus.length / itemsPerPage);

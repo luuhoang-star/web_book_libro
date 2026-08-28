@@ -1,8 +1,10 @@
-import { StrictMode } from "react";
+import React, { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { store } from "./store/auth/store.ts";
+import { Provider } from "react-redux";
+import { store } from "./store/auth/store";
 
+// Global Assets & Styles
 import "./assets/js/jquery-3.7.1.min.js";
 import "./assets/js/bootstrap.bundle.min.js";
 import "./assets/js/jquery.counterup.min.js";
@@ -24,72 +26,69 @@ import "./assets/css/nice-select.css";
 import "./assets/css/all.min.css";
 import "./index.css";
 
-import App from "./App.jsx";
-import AuthorProvider from "./context/Author.tsx";
-import CategoryProvider from "./context/Category.tsx";
-import PublisherProvider from "./context/Publisher.tsx";
-import LanguageProvider from "./context/Language.tsx";
-import GenreProvider from "./context/Genre.tsx";
-import ProductProvider from "./context/Product.tsx";
-import OrderProvider from "./context/Order.tsx";
-import OrderStatusProvider from "./context/OrderStatus.tsx";
-import AdminUserProvider from "./context/UserAdmin.tsx";
-import CustomerUserProvider from "./context/UserCustomer.tsx";
-import ReviewProvider from "./context/Review.tsx";
-import { Provider } from "react-redux";
-import CoverProvider from "./context/Cover.tsx";
-import ProductVariantProvider from "./context/ProductVariants.tsx";
-import CartProvider from "./context/Cart.tsx";
-import CheckoutProvider from "./context/Checkout.tsx";
-import AuthProvider from "./context/Auth.tsx";
-import VnPayProvider from "./context/VnPay.tsx";
-import VoucherProvider from "./context/Voucher.tsx";
-import StatisticsProvider from "./context/Statistics.tsx";
+// App Component
+import App from "./App";
+
+// Context Providers
+import AdminUserProvider from "./context/UserAdmin";
+import AuthorProvider from "./context/Author";
+import AuthProvider from "./context/Auth";
+import CartProvider from "./context/Cart";
+import CategoryProvider from "./context/Category";
+import CheckoutProvider from "./context/Checkout";
+import CoverProvider from "./context/Cover";
+import CustomerUserProvider from "./context/UserCustomer";
+import GenreProvider from "./context/Genre";
+import LanguageProvider from "./context/Language";
+import OrderProvider from "./context/Order";
+import OrderStatusProvider from "./context/OrderStatus";
+import ProductProvider from "./context/Product";
+import ProductVariantProvider from "./context/ProductVariants";
+import PublisherProvider from "./context/Publisher";
+import ReviewProvider from "./context/Review";
+import StatisticsProvider from "./context/Statistics";
+import VnPayProvider from "./context/VnPay";
+import VoucherProvider from "./context/Voucher";
+
+// Helper function để compose nhiều providers gọn gàng và tránh Callback Hell
+const composeProviders = (...providers: React.FC<{ children: React.ReactNode }>[]) => {
+  return ({ children }: { children: React.ReactNode }) =>
+    providers.reduceRight(
+      (acc, ProviderComponent) => <ProviderComponent>{acc}</ProviderComponent>,
+      children
+    );
+};
+
+const AllProviders = composeProviders(
+  CartProvider,
+  PublisherProvider,
+  CategoryProvider,
+  AuthorProvider,
+  LanguageProvider,
+  GenreProvider,
+  ProductVariantProvider,
+  ProductProvider,
+  CheckoutProvider,
+  VoucherProvider,
+  VnPayProvider,
+  StatisticsProvider,
+  CoverProvider,
+  OrderStatusProvider,
+  OrderProvider,
+  AdminUserProvider,
+  CustomerUserProvider,
+  AuthProvider,
+  ReviewProvider
+);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <BrowserRouter>
-      <CartProvider>
-        <PublisherProvider>
-          <CategoryProvider>
-            <AuthorProvider>
-              <LanguageProvider>
-                <GenreProvider>
-                  <ProductVariantProvider>
-                    <ProductProvider>
-                      <CheckoutProvider>
-                        <VoucherProvider>
-                          <VnPayProvider>
-                            <StatisticsProvider>
-                              <CoverProvider>
-                                <OrderStatusProvider>
-                                  <OrderProvider>
-                                    <AdminUserProvider>
-                                      <CustomerUserProvider>
-                                        <AuthProvider>
-                                          <ReviewProvider>
-                                            <StrictMode>
-                                              <App />
-                                            </StrictMode>
-                                          </ReviewProvider>
-                                        </AuthProvider>
-                                      </CustomerUserProvider>
-                                    </AdminUserProvider>
-                                  </OrderProvider>
-                                </OrderStatusProvider>
-                              </CoverProvider>
-                            </StatisticsProvider>
-                          </VnPayProvider>
-                        </VoucherProvider>
-                      </CheckoutProvider>
-                    </ProductProvider>
-                  </ProductVariantProvider>
-                </GenreProvider>
-              </LanguageProvider>
-            </AuthorProvider>
-          </CategoryProvider>
-        </PublisherProvider>
-      </CartProvider>
+      <AllProviders>
+        <StrictMode>
+          <App />
+        </StrictMode>
+      </AllProviders>
     </BrowserRouter>
   </Provider>
 );

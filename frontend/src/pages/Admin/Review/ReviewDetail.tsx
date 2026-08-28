@@ -27,7 +27,7 @@ const ReviewDetail = () => {
         <p><strong>Sản phẩm:</strong> {review.title}</p>
         <p><strong>Đánh giá:</strong> {review.rating} ⭐</p>
         <p><strong>Nội dung:</strong> {review.review}</p>
-        <p><strong>Ngày đánh giá:</strong> {new Date(review.created_at).toLocaleString()}</p>
+        <p><strong>Ngày đánh giá:</strong> {review.created_at ? new Date(review.created_at).toLocaleString() : "N/A"}</p>
         <button
           onClick={() => navigate(-1)}
           className="mt-4 bg-gray-600 text-white px-6 py-3 rounded-lg shadow-md hover:bg-gray-700"

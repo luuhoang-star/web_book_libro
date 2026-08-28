@@ -3,37 +3,47 @@
 namespace App\Http\Controllers;
 
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class StatisticsController extends Controller
 {
-    // Tổng số lượng sách
-    public function getTotalBooks()
+    /**
+     * Tổng số lượng sách (đầu sách chưa xóa)
+     */
+    public function getTotalBooks(): JsonResponse
     {
         $totalBooks = DB::table('products')
             ->where('del_flg', 0)
             ->count();
 
         return response()->json([
-            'Tổng số lượng sách' => $totalBooks
+            'total_books' => $totalBooks,
+            'Tổng số lượng sách' => $totalBooks, // Hỗ trợ tương thích ngược
         ]);
     }
-    // Số lượng sách đã bán
-    public function getSoldBooks()
+
+    /**
+     * Tổng số lượng sách đã bán
+     */
+    public function getSoldBooks(): JsonResponse
     {
         $soldBooks = DB::table('order_details')
-            ->join('product_variants', 'order_details.product_variant_id', '=', 'product_variants.id')
-            ->join('products', 'product_variants.product_id', '=', 'products.id')
-            ->where('products.del_flg', 0)
+            ->join('orders', 'order_details.order_id', '=', 'orders.id')
+            ->where('orders.order_status_id', 6) // Chỉ tính đơn đã hoàn tất
             ->sum('order_details.quantity');
 
         return response()->json([
-            'Số lượng sách đã bán' => $soldBooks
+            'sold_books' => (int) $soldBooks,
+            'Số lượng sách đã bán' => (int) $soldBooks, // Hỗ trợ tương thích ngược
         ]);
     }
-    // Số lượng sách còn trong kho
-    public function getInStock()
+
+    /**
+     * Số lượng sách còn trong kho
+     */
+    public function getInStock(): JsonResponse
     {
         $inStock = DB::table('product_variants')
             ->join('products', 'product_variants.product_id', '=', 'products.id')
@@ -42,51 +52,56 @@ class StatisticsController extends Controller
             ->sum('product_variants.quantity');
 
         return response()->json([
-            'Số lượng sách còn trong kho' => $inStock
+            'in_stock' => (int) $inStock,
+            'Số lượng sách còn trong kho' => (int) $inStock, // Hỗ trợ tương thích ngược
         ]);
     }
-    // Doanh thu từ sách bán ra
-    public function getTotalRevenue()
+
+    /**
+     * Tổng doanh thu tích lũy từ các đơn hàng thành công
+     */
+    public function getTotalRevenue(): JsonResponse
     {
         $totalRevenue = DB::table('orders')
-            ->whereNotIn('order_status_id', [7, 8]) // Loại trừ đơn hàng đã hủy và hoàn trả
+            ->whereNotIn('order_status_id', [7, 8]) // Loại trừ đơn hủy và hoàn
             ->sum('total_price');
 
         return response()->json([
-            'Doanh thu từ sách bán ra' => $totalRevenue
+            'total_revenue' => (float) $totalRevenue,
+            'Doanh thu từ sách bán ra' => (float) $totalRevenue, // Hỗ trợ tương thích ngược
         ]);
     }
-    // Doanh thu theo khoảng thời gian
-    public function getRevenueByPeriod(Request $request)
+
+    /**
+     * Doanh thu theo khoảng thời gian (ngày, tuần, tháng, quý, năm)
+     */
+    public function getRevenueByPeriod(Request $request): JsonResponse
     {
-        $groupBy = $request->input('group_by', 'month'); // default
-        $year = $request->input('year');
-        $month = $request->input('month');
-        $fromDate = $request->input('from_date'); // yyyy-mm-dd
-        $toDate = $request->input('to_date');     // yyyy-mm-dd
+        $groupBy = $request->input('group_by', 'month');
+        $year = $request->input('year', now()->year);
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
 
         $query = DB::table('orders')
-            ->whereNotIn('order_status_id', [7, 8]); // loại trừ đơn hủy/hoàn
-
-        if ($year) {
-            $query->whereYear('created_at', $year);
-        }
-
-        if ($month) {
-            $query->whereMonth('created_at', $month);
-        }
+            ->whereNotIn('order_status_id', [7, 8]);
 
         if ($fromDate && $toDate) {
-            $query->whereBetween('created_at', [$fromDate, $toDate]);
+            $from = Carbon::parse($fromDate)->startOfDay();
+            $to = Carbon::parse($toDate)->endOfDay();
+            $query->whereBetween('created_at', [$from, $to]);
         } elseif ($fromDate) {
-            $query->whereDate('created_at', '>=', $fromDate);
+            $from = Carbon::parse($fromDate)->startOfDay();
+            $to = now()->endOfDay();
+            $query->where('created_at', '>=', $from);
         } elseif ($toDate) {
-            $query->whereDate('created_at', '<=', $toDate);
+            $to = Carbon::parse($toDate)->endOfDay();
+            $from = $to->copy()->subMonth()->startOfDay();
+            $query->where('created_at', '<=', $to);
+        } else {
+            $from = Carbon::createFromDate($year, 1, 1)->startOfDay();
+            $to = Carbon::createFromDate($year, 12, 31)->endOfDay();
+            $query->whereBetween('created_at', [$from, $to]);
         }
-
-        // Parse dates for reusability
-        $from = Carbon::parse($fromDate);
-        $to = Carbon::parse($toDate);
 
         switch ($groupBy) {
             case 'weekday':
@@ -95,13 +110,8 @@ class StatisticsController extends Controller
                     DB::raw('SUM(total_price) as revenue')
                 )
                     ->groupBy('weekday')
-                    ->orderBy('weekday')
                     ->get()
-                    ->mapWithKeys(function ($item) {
-                        return [
-                            $item->weekday => (float) $item->revenue,
-                        ];
-                    });
+                    ->pluck('revenue', 'weekday');
 
                 $weekdayMap = [
                     0 => 'Thứ Hai',
@@ -114,10 +124,10 @@ class StatisticsController extends Controller
                 ];
 
                 $results = [];
-                foreach ($weekdayMap as $i => $label) {
+                foreach ($weekdayMap as $index => $label) {
                     $results[] = [
                         'weekday' => $label,
-                        'revenue' => $rawResults[$i] ?? 0,
+                        'revenue' => (float) ($rawResults[$index] ?? 0),
                     ];
                 }
                 break;
@@ -128,21 +138,18 @@ class StatisticsController extends Controller
                     DB::raw('SUM(total_price) as revenue')
                 )
                     ->groupBy('date')
-                    ->orderBy('date')
                     ->get()
-                    ->mapWithKeys(function ($item) {
-                        return [
-                            $item->date => (float) $item->revenue,
-                        ];
-                    });
+                    ->pluck('revenue', 'date');
 
                 $results = [];
-                for ($date = $from->copy(); $date->lte($to); $date->addDay()) {
-                    $formattedDate = $date->toDateString();
+                $cursor = $from->copy();
+                while ($cursor->lte($to)) {
+                    $formattedDate = $cursor->toDateString();
                     $results[] = [
                         'date' => $formattedDate,
-                        'revenue' => $rawResults[$formattedDate] ?? 0,
+                        'revenue' => (float) ($rawResults[$formattedDate] ?? 0),
                     ];
+                    $cursor->addDay();
                 }
                 break;
 
@@ -156,26 +163,25 @@ class StatisticsController extends Controller
                     ->get()
                     ->mapWithKeys(function ($item) {
                         $key = $item->year . '-' . str_pad($item->week, 2, '0', STR_PAD_LEFT);
-                        return [
-                            $key => (float) $item->revenue,
-                        ];
+                        return [$key => (float) $item->revenue];
                     });
 
                 $results = [];
-                while ($from->lte($to)) {
-                    $year = $from->year;
-                    $week = $from->isoWeek();
-                    $start = $from->copy();
-                    $end = $from->copy()->endOfWeek();
-                    $key = $year . '-' . str_pad($week, 2, '0', STR_PAD_LEFT);
-                    $label = sprintf('Tuần %d (%s - %s)', $week, $start->format('d/m'), $end->format('d/m'));
+                $cursor = $from->copy();
+                while ($cursor->lte($to)) {
+                    $y = $cursor->year;
+                    $w = $cursor->isoWeek();
+                    $start = $cursor->copy()->startOfWeek();
+                    $end = $cursor->copy()->endOfWeek();
+                    $key = $y . '-' . str_pad($w, 2, '0', STR_PAD_LEFT);
+                    $label = sprintf('Tuần %d (%s - %s)', $w, $start->format('d/m'), $end->format('d/m'));
 
                     $results[] = [
                         'week' => $label,
-                        'revenue' => $rawResults[$key] ?? 0,
+                        'revenue' => (float) ($rawResults[$key] ?? 0),
                     ];
 
-                    $from->addWeek();
+                    $cursor->addWeek();
                 }
                 break;
 
@@ -188,22 +194,19 @@ class StatisticsController extends Controller
                     ->groupBy('year', 'month')
                     ->get()
                     ->mapWithKeys(function ($item) {
-                        $key = $item->year . '-' . str_pad($item->month, 2, '0', STR_PAD_LEFT);
-                        return [
-                            $key => (float) $item->revenue,
-                        ];
+                        $key = sprintf('%02d/%d', $item->month, $item->year);
+                        return [$key => (float) $item->revenue];
                     });
 
                 $results = [];
-                while ($from->lte($to)) {
-                    $year = $from->year;
-                    $month = $from->month;
-                    $key = $year . '-' . str_pad($month, 2, '0', STR_PAD_LEFT);
+                $cursor = $from->copy()->startOfMonth();
+                while ($cursor->lte($to)) {
+                    $key = sprintf('%02d/%d', $cursor->month, $cursor->year);
                     $results[] = [
-                        'month' => sprintf('%02d/%d', $month, $year),
-                        'revenue' => $rawResults[$key] ?? 0,
+                        'month' => $key,
+                        'revenue' => (float) ($rawResults[$key] ?? 0),
                     ];
-                    $from->addMonth();
+                    $cursor->addMonth();
                 }
                 break;
 
@@ -216,61 +219,38 @@ class StatisticsController extends Controller
                     ->groupBy('year', 'quarter')
                     ->get()
                     ->mapWithKeys(function ($item) {
-                        $key = $item->year . '-Q' . $item->quarter;
-                        return [
-                            $key => (float) $item->revenue,
+                        $key = 'Q' . $item->quarter . ' ' . $item->year;
+                        return [$key => (float) $item->revenue];
+                    });
+
+                $results = [];
+                $cursor = $from->copy();
+                while ($cursor->lte($to)) {
+                    $quarter = ceil($cursor->month / 3);
+                    $key = 'Q' . $quarter . ' ' . $cursor->year;
+                    if (!in_array($key, array_column($results, 'quarter'))) {
+                        $results[] = [
+                            'quarter' => $key,
+                            'revenue' => (float) ($rawResults[$key] ?? 0),
                         ];
-                    });
-
-                $results = [];
-                while ($from->lte($to)) {
-                    $year = $from->year;
-                    $quarter = ceil($from->month / 3);
-                    $key = $year . '-Q' . $quarter;
-
-                    $results[] = [
-                        'quarter' => 'Q' . $quarter . ' ' . $year,
-                        'revenue' => $rawResults[$key] ?? 0,
-                    ];
-
-                    $from->addQuarter();
-                }
-                break;
-
-            case 'year':
-                $rawResults = $query->select(
-                    DB::raw('YEAR(created_at) as year'),
-                    DB::raw('SUM(total_price) as revenue')
-                )
-                    ->groupBy('year')
-                    ->get()
-                    ->mapWithKeys(function ($item) {
-                        return [$item->year => (float) $item->revenue];
-                    });
-
-                $startYear = $from->year;
-                $endYear = $to->year;
-                $results = [];
-
-                for ($y = $startYear; $y <= $endYear; $y++) {
-                    $results[] = [
-                        'year' => $y,
-                        'revenue' => $rawResults[$y] ?? 0,
-                    ];
+                    }
+                    $cursor->addMonth();
                 }
                 break;
 
             default:
                 return response()->json([
-                    'error' => 'Tham số group_by không hợp lệ. Giá trị hợp lệ: weekday, day, week, month, quarter, year'
+                    'error' => 'Tham số group_by không hợp lệ. Hỗ trợ: weekday, day, week, month, quarter'
                 ], 400);
         }
 
         return response()->json($results);
     }
 
-    // Số lượng khách hàng đã đặt hàng
-    public function getCustomerCount()
+    /**
+     * Số lượng khách hàng đã từng đặt hàng
+     */
+    public function getCustomerCount(): JsonResponse
     {
         $customerCount = DB::table('orders')
             ->whereNotNull('user_id')
@@ -281,29 +261,36 @@ class StatisticsController extends Controller
             'customer_count' => $customerCount
         ]);
     }
-    // Tống số lượng bình luận
-    public function getTotalReviews()
+
+    /**
+     * Tổng số lượng bình luận đánh giá
+     */
+    public function getTotalReviews(): JsonResponse
     {
         $totalReviews = DB::table('reviews')
             ->where('del_flg', 0)
-            ->where('status', 0) // Chỉ tính các bình luận active
+            ->where('status', 0)
             ->count();
 
         return response()->json([
             'total_reviews' => $totalReviews
         ]);
     }
-    // Thống kê đơn hàng theo trạng thái
-    public function getOrdersByStatus()
+
+    /**
+     * Thống kê số lượng đơn hàng theo từng trạng thái
+     */
+    public function getOrdersByStatus(): JsonResponse
     {
-        $ordersByStatus = DB::table('orders')
-            ->join('order_statuses', 'orders.order_status_id', '=', 'order_statuses.id')
+        $ordersByStatus = DB::table('order_statuses')
+            ->leftJoin('orders', 'order_statuses.id', '=', 'orders.order_status_id')
             ->select(
                 'order_statuses.id',
                 'order_statuses.name',
-                DB::raw('COUNT(orders.id) as order_count'),
+                DB::raw('COUNT(orders.id) as order_count')
             )
             ->groupBy('order_statuses.id', 'order_statuses.name')
+            ->orderBy('order_statuses.id')
             ->get();
 
         return response()->json($ordersByStatus);

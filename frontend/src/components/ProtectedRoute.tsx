@@ -11,14 +11,17 @@ const AdminRoute = () => {
 
   useEffect(() => {
     if (token && !user) {
-      dispatch(fetchUser()); // Fetch user nếu có token nhưng Redux chưa có user
+      dispatch(fetchUser());
     }
   }, [token, user, dispatch]);
 
   if (!token) return <Navigate to="/admin/login" />;
-  if (!user) return <Loader className="animate-spin h-6 w-6 mx-auto" />;
+  if (!user) return <Loader className="animate-spin h-6 w-6 mx-auto mt-20" />;
 
-  return ["admin", "s.admin"].includes(user.role ) ? <Outlet /> : <Navigate to="/admin/login" />;
+  const userRole = (user as any)?.role || "";
+  const hasAdminAccess = ["admin", "s.admin", "sadmin"].includes(userRole);
+
+  return hasAdminAccess ? <Outlet /> : <Navigate to="/admin/login" />;
 };
 
 export default AdminRoute;

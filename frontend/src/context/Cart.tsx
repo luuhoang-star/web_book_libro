@@ -1,7 +1,6 @@
 import { createContext, useContext, useState, useEffect, useMemo } from "react";
 import { ICartItem, ICartContext } from "../interfaces/Cart";
 import { IProductVariant } from "../interfaces/ProductVariants";
-import { toast } from "react-toastify";
 
 type Props = {
   children: React.ReactNode;
@@ -33,36 +32,36 @@ const CartProvider = ({ children }: Props) => {
     return () => clearTimeout(timeout);
   }, [cartItems]);
 
+  const showNotification = (msg: string) => {
+    setMessage(msg);
+    setTimeout(() => setMessage(""), 3000);
+  };
+
   const addToCart = (variant: IProductVariant, quantity: number = 1) => {
-    console.log("addToCart called with:", { variant, quantity });
     if (!variant.id) {
-      setMessage("Sản phẩm không hợp lệ!");
-      setTimeout(() => setMessage(""), 3000);
+      showNotification("Sản phẩm không hợp lệ!");
       return;
     }
     if (quantity < 1) {
-      setMessage("Số lượng phải lớn hơn 0!");
-      setTimeout(() => setMessage(""), 3000);
+      showNotification("Số lượng phải lớn hơn 0!");
       return;
     }
     if (quantity > variant.quantity) {
-      setMessage("Số lượng vượt quá tồn kho!");
-      setTimeout(() => setMessage(""), 3000);
+      showNotification("Số lượng vượt quá tồn kho hiện có!");
       return;
     }
 
     setCartItems((prevItems) => {
       const existingItem = prevItems.find((item) => item.id === variant.id);
-      let updatedCart;
 
       if (existingItem) {
         const newQuantity = existingItem.cartQuantity + quantity;
         if (newQuantity > variant.quantity) {
-          setMessage("Số lượng vượt quá tồn kho!");
-          setTimeout(() => setMessage(""), 3000);
+          showNotification("Số lượng vượt quá tồn kho hiện có!");
           return prevItems;
         }
-        updatedCart = prevItems.map((item) =>
+        showNotification("Đã cập nhật số lượng sách trong giỏ hàng!");
+        return prevItems.map((item) =>
           item.id === variant.id ? { ...item, cartQuantity: newQuantity } : item
         );
       } else {
@@ -71,18 +70,16 @@ const CartProvider = ({ children }: Props) => {
           cartQuantity: quantity,
           isSelected: false,
         };
-        updatedCart = [...prevItems, newItem];
+        showNotification("Đã thêm sách vào giỏ hàng!");
+        return [...prevItems, newItem];
       }
-
-      setTimeout(() => setMessage(""), 3000);
-      return updatedCart;
     });
   };
 
   const removeFromCart = (variantId: number) => {
     setCartItems((prevItems) => {
       const updatedCart = prevItems.filter((item) => item.id !== variantId);
-      setTimeout(() => setMessage(""), 3000);
+      showNotification("Đã xóa sản phẩm khỏi giỏ hàng!");
       return updatedCart;
     });
   };
@@ -90,8 +87,7 @@ const CartProvider = ({ children }: Props) => {
   const updateCartQuantity = (variantId: number, quantity: number) => {
     if (quantity < 1) {
       removeFromCart(variantId);
-      setMessage("Sản phẩm đã được xóa do số lượng nhỏ hơn 1!");
-      setTimeout(() => setMessage(""), 3000);
+      showNotification("Sản phẩm đã được xóa do số lượng nhỏ hơn 1!");
       return;
     }
 
@@ -100,17 +96,14 @@ const CartProvider = ({ children }: Props) => {
       if (!item) return prevItems;
 
       if (quantity > item.quantity) {
-        setMessage("Số lượng vượt quá tồn kho!");
-        setTimeout(() => setMessage(""), 3000);
+        showNotification("Số lượng vượt quá tồn kho!");
         return prevItems;
       }
 
-      const updatedCart = prevItems.map((item) =>
+      showNotification("Số lượng sản phẩm đã được cập nhật!");
+      return prevItems.map((item) =>
         item.id === variantId ? { ...item, cartQuantity: quantity } : item
       );
-      setMessage("Số lượng sản phẩm đã được cập nhật!");
-      setTimeout(() => setMessage(""), 3000);
-      return updatedCart;
     });
   };
 
@@ -145,11 +138,14 @@ const CartProvider = ({ children }: Props) => {
 
   const totalPrice = useMemo(
     () =>
-      cartItems.reduce(
-        (sum, item) =>
-          item.isSelected ? sum + item.cartQuantity * (item.price || 0) : sum,
-        0
-      ),
+      cartItems.reduce((sum, item) => {
+        if (!item.isSelected) return sum;
+        const itemPrice =
+          item.promotion && item.promotion > 0 && item.promotion < item.price
+            ? item.promotion
+            : (item.price || 0);
+        return sum + item.cartQuantity * itemPrice;
+      }, 0),
     [cartItems]
   );
 
@@ -178,9 +174,10 @@ const CartProvider = ({ children }: Props) => {
             right: 20,
             padding: 10,
             background: "#fff",
-            border: "1px solid #ccc",
-            borderRadius: 5,
-            zIndex: 1000,
+            border: "1px solid #10B981",
+            borderRadius: 8,
+            boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
+            zIndex: 9999,
           }}
         >
           {message}

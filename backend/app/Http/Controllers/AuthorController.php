@@ -3,91 +3,96 @@
 namespace App\Http\Controllers;
 
 use App\Models\Author;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-//
+
 class AuthorController extends Controller
 {
     /**
-     * Display a listing of the resource.
+     * Lấy danh sách tất cả tác giả chưa bị ẩn
      */
-    public function index()
+    public function index(): JsonResponse
     {
-        $authors = Author::where('del_flg', 0)->get();
-
-        return response()->json($authors);
+        $authors = Author::where('del_flg', 0)->orderBy('id', 'desc')->get();
+        return response()->json($authors, 200);
     }
 
-
-    /**Author
-     * Store a newly created resource in storage.
+    /**
+     * Thêm mới tác giả
      */
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
+        $request->validate([
+            'name' => 'required|string|max:255|unique:authors,name',
+        ], [
+            'name.required' => 'Tên tác giả không được để trống',
+            'name.unique' => 'Tên tác giả này đã tồn tại',
+        ]);
 
-
-
-        $author = Author::create($request->only('name'));
+        $author = Author::create([
+            'name' => $request->name,
+            'del_flg' => 0,
+        ]);
 
         return response()->json([
             'message' => 'Thêm mới tác giả thành công',
             'author' => $author
+        ], 201);
+    }
+
+    /**
+     * Lấy thông tin tác giả theo ID
+     */
+    public function show($id): JsonResponse
+    {
+        $author = Author::where('id', $id)->where('del_flg', 0)->first();
+
+        if (!$author) {
+            return response()->json(['message' => 'Không tìm thấy tác giả'], 404);
+        }
+
+        return response()->json($author, 200);
+    }
+
+    /**
+     * Cập nhật thông tin tác giả
+     */
+    public function update(Request $request, $id): JsonResponse
+    {
+        $author = Author::find($id);
+
+        if (!$author) {
+            return response()->json(['message' => 'Không tìm thấy tác giả'], 404);
+        }
+
+        $request->validate([
+            'name' => 'required|string|max:255|unique:authors,name,' . $id,
+        ], [
+            'name.required' => 'Tên tác giả không được để trống',
+            'name.unique' => 'Tên tác giả này đã tồn tại',
         ]);
-    }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show($id)
-    {
-        $author = Author::find($id);
-
-        // dd($author);
-
-        if (!$author) {
-            return response()->json(['message' => "Không tìm thấy tên tác giả"], 404);
-        }
-
-        return response()->json($author);
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, $id)
-    {
-        $author = Author::find($id);
-
-
-        if (!$author) {
-            return response()->json(['message' => "Không tìm thấy tên tác giả"], 404);
-        }
-
-
-        // dd($request->all());
-        $author->update($request->only('name'));
+        $author->update(['name' => $request->name]);
 
         return response()->json([
-            'message' => ' Cập nhật tên tác giả thành công',
+            'message' => 'Cập nhật tên tác giả thành công',
             'author' => $author
-        ]);
+        ], 200);
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Ẩn / Xóa mềm tác giả
      */
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
         $author = Author::find($id);
 
-
         if (!$author) {
-            return response()->json(['message' => "Không tìm thấy tên tác giả"], 404);
+            return response()->json(['message' => 'Không tìm thấy tác giả'], 404);
         }
 
         $author->update(['del_flg' => 1]);
 
-        return response()->json(['message' => 'Sản phẩm đã bị ẩn'], 200);
+        return response()->json(['message' => 'Tác giả đã bị ẩn'], 200);
     }
-    
-    
 }

@@ -1,39 +1,36 @@
-import { format } from "date-fns"; // nhớ: npm install date-fns
+import React from "react";
 
-const [groupBy, setGroupBy] = useState("month");
-const [fromDate, setFromDate] = useState<string>("");
-const [toDate, setToDate] = useState<string>("");
-const [year, setYear] = useState<number>(new Date().getFullYear());
+export interface ISelectOption {
+  value: string | number;
+  label: string;
+}
 
-const handleQuickSelect = (type: string) => {
-  const today = new Date();
-  let start, end;
+export interface ISelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  options: ISelectOption[];
+  label?: string;
+}
 
-  switch (type) {
-    case "this_week":
-      start = new Date(today.setDate(today.getDate() - today.getDay() + 1));
-      end = new Date();
-      break;
-    case "last_week":
-      start = new Date(today.setDate(today.getDate() - today.getDay() - 6));
-      end = new Date(today.setDate(start.getDate() + 6));
-      break;
-    case "this_month":
-      start = new Date(today.getFullYear(), today.getMonth(), 1);
-      end = new Date();
-      break;
-    case "last_month":
-      start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-      end = new Date(today.getFullYear(), today.getMonth(), 0);
-      break;
-    default:
-      start = null;
-      end = null;
-  }
-
-  if (start && end) {
-    setFromDate(format(start, "yyyy-MM-dd"));
-    setToDate(format(end, "yyyy-MM-dd"));
-    setYear(start.getFullYear());
-  }
+export const Select: React.FC<ISelectProps> = ({
+  options,
+  label,
+  className = "",
+  ...props
+}) => {
+  return (
+    <div className="flex flex-col">
+      {label && <label className="text-sm font-medium text-gray-600 mb-1">{label}</label>}
+      <select
+        className={`border rounded-lg px-4 py-2 text-gray-700 focus:ring-2 focus:ring-emerald-400 focus:outline-none ${className}`}
+        {...props}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
 };
+
+export default Select;

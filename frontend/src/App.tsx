@@ -1,7 +1,17 @@
 import { Route, Routes } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import PrivateRoute from "./components/ProtectedRoute";
+
+// Layouts
 import LayoutAdmin from "./layouts/Admin";
+import LayoutClient from "./layouts/Client";
+
+// Auth Pages
 import Login from "./pages/Admin/Auth/Login";
+import ForgotPassword from "./pages/Client/Login/ForgotPassword";
+import LoginClient from "./pages/Client/Login/Login";
+import Sinup from "./pages/Client/Login/Sinup";
 
 // Admin Pages
 import AddAuthor from "./pages/Admin/Authors/AddAuthor";
@@ -29,6 +39,8 @@ import ProductList from "./pages/Admin/Product/ProductList";
 import AddProductVariant from "./pages/Admin/ProductVariants/AddProductVariant";
 import EditProductVariant from "./pages/Admin/ProductVariants/EditProductVariant";
 import ListProductVariant from "./pages/Admin/ProductVariants/ListProductVariant";
+import ChangePasswordAdmin from "./pages/Admin/ProfileAdmin/ChangePasswordAdmin";
+import EditProfileAdmin from "./pages/Admin/ProfileAdmin/EditProfileAdmin";
 import AddPublisher from "./pages/Admin/Publisher/AddPublisher";
 import EditPublisher from "./pages/Admin/Publisher/EditPublisher";
 import Publisher from "./pages/Admin/Publisher/Publisher";
@@ -40,16 +52,16 @@ import UserAdmin from "./pages/Admin/UserAdmin/UserAdmin";
 import UserDetail from "./pages/Admin/UserAdmin/UserDetail";
 import EditUserCustomer from "./pages/Admin/UserCustomer/EditUserCustomer";
 import CustomerAccounts from "./pages/Admin/UserCustomer/UserCustomer";
+import AddVoucher from "./pages/Admin/Voucher/AddVoucher";
+import EditVoucher from "./pages/Admin/Voucher/EditVoucher";
+import VoucherList from "./pages/Admin/Voucher/ListVoucher";
 
 // Client Pages
-import LayoutClient from "./layouts/Client";
 import Client from "./pages/Client";
 import Blog from "./pages/Client/Blog/Blog";
 import Checkout from "./pages/Client/Checkout/Checkout";
 import VnpayReturn from "./pages/Client/Checkout/VnpayReturn";
 import Contact from "./pages/Client/Contact/Contact";
-import LoginClient from "./pages/Client/Login/Login";
-import Sinup from "./pages/Client/Login/Sinup";
 import OrderDetailPage from "./pages/Client/Oder/OderDetail";
 import OrderList from "./pages/Client/Oder/OderList";
 import ChangePassword from "./pages/Client/Profile/ChangePassword";
@@ -59,27 +71,19 @@ import Profile from "./pages/Client/Profile/Profile";
 import Shopcart from "./pages/Client/Shopcart/Shopcart";
 import Shopdefaul from "./pages/Client/Shopdefaul/Shopdefaul";
 import Shopdetail from "./pages/Client/Shopdetail/Shopdetail";
-
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
-import VoucherList from "./pages/Admin/Voucher/ListVoucher";
-import AddVoucher from "./pages/Admin/Voucher/AddVoucher";
-import EditVoucher from "./pages/Admin/Voucher/EditVoucher";
-import EditProfileAdmin from "./pages/Admin/ProfileAdmin/EditProfileAdmin";
-import ChangePasswordAdmin from "./pages/Admin/ProfileAdmin/ChangePasswordAdmin";
 import VoucherClient from "./pages/Client/VoucherClient/VoucherClient";
-import ForgotPassword from "./pages/Client/Login/ForgotPassword";
 
 const App = () => {
   return (
     <>
       <ToastContainer position="top-right" autoClose={3000} />
       <Routes>
-        {/* Authentication Routes */}
+        {/* Public Authentication Routes */}
         <Route path="/admin/login" element={<Login />} />
         <Route path="/login" element={<LoginClient />} />
         <Route path="/register" element={<Sinup />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+
         {/* Admin Routes (Protected) */}
         <Route path="/admin" element={<PrivateRoute />}>
           <Route element={<LayoutAdmin />}>
@@ -96,7 +100,6 @@ const App = () => {
             <Route path="voucher">
               <Route index element={<VoucherList />} />
               <Route path="add" element={<AddVoucher />} />
-              <Route path=":code" element={<ProductDetail />} />
               <Route path="edit/:code" element={<EditVoucher />} />
             </Route>
 
@@ -156,8 +159,6 @@ const App = () => {
             {/* Cover Management */}
             <Route path="covers">
               <Route index element={<Covers />} />
-              {/* <Route path="add" element={<AddCover />} /> */}
-              {/* <Route path="edit/:id" element={<EditCover />} /> */}
             </Route>
 
             {/* Review Management */}
@@ -180,6 +181,8 @@ const App = () => {
               <Route path="detail/:id" element={<UserDetail />} />
               <Route path="edit/:id" element={<EditUserCustomer />} />
             </Route>
+
+            {/* Admin Profile */}
             <Route path="profile-admin">
               <Route index element={<EditProfileAdmin />} />
               <Route path="change-password" element={<ChangePasswordAdmin />} />
@@ -207,24 +210,6 @@ const App = () => {
             <Route path="order_detail" element={<OrderList />} />
             <Route path="voucher-client" element={<VoucherClient />} />
           </Route>
-          <Route
-            path="/shop-details/:code/cover/:id"
-            element={<Shopdetail />}
-          />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/check-out" element={<Checkout />} />
-          <Route path="/vnpay-return" element={<VnpayReturn />} />
-          <Route
-            path="/shop-details/:code/cover/:id"
-            element={<Shopdetail />}
-          />
-          <Route path="/shop-cart" element={<Shopcart />} />
-          <Route path="/shop" element={<Shopdefaul />} />
-          <Route path="/blog" element={<Blog />} />
-          <Route path="/check-out" element={<Checkout />} />
-          <Route path="/shop-cart" element={<Shopcart />} />
-          <Route path="/shop" element={<Shopdefaul />} />
-          <Route path="/blog" element={<Blog />} />
 
           {/* Order Detail Route */}
           <Route path="order_detail/:orderCode" element={<OrderDetailPage />} />
